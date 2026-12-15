@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstimmung</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5e5a; --line: #dddbd4;
+    --accent: #2f5d50; --accent-soft: #e3eee9; --onaccent: #ffffff; --warn: #8a4b00;
+    --rec: #6a4c00; --rec-soft: #fbf1d6; --field: #8a887f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161615; --card: #22221f; --ink: #ecebe6; --muted: #a9a79f; --line: #3a3a35;
+      --accent: #7fc1ab; --accent-soft: #23362f; --onaccent: #0f1a16; --warn: #f0b36b;
+      --rec: #f1cf75; --rec-soft: #3a3016; --field: #7d7b72;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161615; --card: #22221f; --ink: #ecebe6; --muted: #a9a79f; --line: #3a3a35;
+    --accent: #7fc1ab; --accent-soft: #23362f; --onaccent: #0f1a16; --warn: #f0b36b;
+    --rec: #f1cf75; --rec-soft: #3a3016; --field: #7d7b72;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 128px; scroll-padding-bottom: 96px; scroll-behavior: smooth; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .head { max-width: 760px; margin: 0 auto; padding: 12px 16px 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #theme { background: var(--card); color: var(--ink); border: 1px solid var(--field); border-radius: 999px;
+           padding: 8px 16px; font: inherit; font-size: .85rem; cursor: pointer; min-height: 36px; white-space: nowrap;
+           display: inline-flex; align-items: center; gap: 8px; }
+  #theme:hover { border-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  nav { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; scrollbar-width: thin; }
+  nav a { flex: none; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
+          background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px;
+          font-size: .85rem; min-height: 36px; }
+  nav a .n { font-weight: 700; color: var(--muted); }
+  nav a.done { border-color: var(--accent); background: var(--accent-soft); }
+  nav a.done .n::before { content: "✓ "; color: var(--accent); }
+  /* Drawn inside the chip: a scrolling nav would clip an outline. */
+  nav a.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  #theme:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 96px; }
+  h1 { font-size: 1.2rem; margin: 0; }
+  .context { color: var(--muted); font-size: .95rem; margin: 0 0 12px; }
+  .context b { color: var(--ink); }
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+       padding: 12px 16px; margin-bottom: 12px; }
+  .meta { display: flex; align-items: center; gap: 8px; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+         border: 1.5px solid var(--line); font-size: .85rem; font-weight: 700; color: var(--muted); }
+  .q.done .num { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
+  .multi { display: inline-block; margin: 0 0 4px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .extra { display: grid; gap: 8px; margin-top: 8px; }
+  .extra input, .extra textarea { margin-top: 0; padding: 8px 12px; font-size: .9rem; min-height: 36px; line-height: 1.4; }
+  .q.done { border-color: var(--accent); }
+  .chip { display: inline-block; font-size: .75rem; font-weight: 600; color: var(--accent);
+          background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; }
+  .q h2 { font-size: 1.02rem; margin: 8px 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+  .opt { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: start;
+         width: 100%; text-align: left; background: transparent; color: var(--ink);
+         border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0;
+         font: inherit; cursor: pointer; min-height: 44px; }
+  .opt > :not(.mark) { grid-column: 2; overflow-wrap: anywhere; }
+  .opt:hover { border-color: var(--accent); }
+  .opt:focus-visible, textarea:focus-visible, input:focus-visible, button:focus-visible {
+         outline: 3px solid var(--accent); outline-offset: 2px; }
+  .opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  /* Round mark = pick one, square mark = pick several: visible before the first click. */
+  .mark { grid-column: 1; grid-row: 1 / span 3; width: 20px; height: 20px; margin-top: 2px; box-sizing: border-box;
+          border: 2px solid var(--field); border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
+  .opt[role="checkbox"] .mark { border-radius: 5px; }
+  .opt[aria-checked="true"] .mark { border-color: var(--accent); }
+  .opt[role="radio"][aria-checked="true"] .mark::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .opt[role="checkbox"][aria-checked="true"] .mark { background: var(--accent); }
+  .opt[role="checkbox"][aria-checked="true"] .mark::after { content: ""; width: 5px; height: 10px; margin-top: -2px;
+          border: solid var(--onaccent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .opt .label { font-weight: 600; }
+  .opt .detail { display: block; color: var(--muted); font-size: .85rem; line-height: 1.4; margin-top: 0; }
+  .opt.rec .label::after { content: "Empfohlen"; margin-left: 8px; font-size: .7rem; font-weight: 700;
+         color: var(--rec); background: var(--rec-soft); border-radius: 999px; padding: 0px 8px; }
+  input[type=text], textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+         border: 1px solid var(--field); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+  textarea { min-height: 44px; resize: vertical; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
+           border-top: 1px solid var(--line); padding: 12px 0; }
+  /* Side padding lives on .bar, not footer: then .bar measures against the same width as main and .head. */
+  .bar { max-width: 760px; margin: 0 auto; padding: 0 16px; display: flex; gap: 12px; align-items: center;
+         justify-content: space-between; flex-wrap: wrap; }
+  #send { background: var(--accent); color: var(--onaccent); border: 0; border-radius: 8px;
+          padding: 12px 24px; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+  #send:disabled { opacity: .5; cursor: default; }
+  #status { font-size: .9rem; }
+  .warn { color: var(--warn); }
+  .error { background: var(--card); border: 1px solid var(--warn); border-radius: 10px; padding: 16px; }
+  #fallback { display: none; margin-top: 16px; }
+  .visual { display: block; width: 100%; border: 0; height: 0; margin: 8px 0 4px; background: transparent; overflow: hidden; }
+  /* Media live in the page itself, not in the visual frame: the frame may load nothing. */
+  .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 8px 0 12px; }
+  .media figure { margin: 0; min-width: 0; }
+  .media video, .media img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain;
+         border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+  .media audio { display: block; width: 100%; min-height: 44px; }
+  .media video:focus-visible, .media audio:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .media figcaption { color: var(--muted); font-size: .85rem; line-height: 1.4; margin-top: 4px; }
+  .opts.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+  .opts.grid .opt { margin: 0; }
+  /* Clicks on an option's sketch must still select the option. */
+  .opt .visual { pointer-events: none; margin: 8px 0 0; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ghost { background: transparent; color: var(--ink); border: 1px solid var(--field); border-radius: 8px;
+           padding: 8px 12px; font: inherit; font-size: .9rem; cursor: pointer; min-height: 44px;
+           display: inline-flex; align-items: center; gap: 8px; }
+  .ghost:hover { border-color: var(--accent); }
+  #saved { display: block; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 560px) { html { scroll-padding-bottom: 160px; } }
+  /* Wide screens: questions list as a fixed sidebar, content centred in the space to its right.
+     Kept last on purpose: the base rules above set `margin: 0 auto` and would otherwise win. */
+  @media (min-width: 900px) {
+    :root { --side: 272px; --col: 960px; }
+    html { scroll-padding-top: 88px; }
+    nav { position: fixed; left: 16px; top: 70px; bottom: 84px; width: calc(var(--side) - 32px); flex-direction: column;
+          overflow-y: auto; padding: 4px 4px 4px 0; }
+    nav a { border-radius: 8px; white-space: normal; }
+    .head, main, .bar { max-width: var(--col);
+      margin-left: calc(var(--side) + max(0px, (100% - var(--side) - var(--col)) / 2)); margin-right: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div class="top">
+      <h1 id="title">Abstimmung</h1>
+      <button id="theme" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g id="ico"></g></svg><span id="themeName">System</span></button>
+    </div>
+    <nav id="nav" aria-label="Fragen"></nav>
+  </div>
+</header>
+<main>
+  <div id="root"><p class="hint">Lade Fragen …</p></div>
+  <div id="fallback" class="error">
+    <p id="fallbackMsg"><b>Der Agent wartet nicht mehr auf diese Seite.</b> Deine Antworten sind in der Zwischenablage. Füg sie einfach in den Chat ein. Falls das Kopieren nicht geklappt hat, steht der Text hier:</p>
+    <textarea id="fallbackText" rows="8" readonly></textarea>
+  </div>
+</main>
+<footer>
+  <div class="bar">
+    <div><span id="status">0 beantwortet</span><span id="saved" aria-live="polite"></span></div>
+    <div class="actions">
+      <button id="copy" class="ghost" type="button" title="Antworten als Text in die Zwischenablage kopieren"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Kopieren</button>
+      <button id="export" class="ghost" type="button" title="Antworten als Datei sichern"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Sichern</button>
+      <button id="import" class="ghost" type="button" title="Gesicherte Antworten laden"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>Laden</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <button id="send" type="button" disabled>Absenden</button>
+    </div>
+  </div>
+</footer>
+<script>
+const state = {};          // question id -> {selected:Set, other, note}
+const refs = {};           // question id -> {buttons, other, note}
+let data = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k);
+  return n;
+};
+
+function isAnswered(id) {
+  const s = state[id];
+  return s.selected.size > 0 || s.other.trim() !== "";
+}
+
+function refresh() {
+  const total = data.questions.length;
+  const done = data.questions.filter(q => isAnswered(q.id)).length;
+  for (const q of data.questions) {
+    document.getElementById("q-" + q.id).classList.toggle("done", isAnswered(q.id));
+    document.getElementById("nav-" + q.id).classList.toggle("done", isAnswered(q.id));
+  }
+  const status = document.getElementById("status");
+  status.textContent = `${done} von ${total} beantwortet`;
+  status.classList.toggle("warn", done < total);
+  document.getElementById("send").disabled = done === 0;
+}
+
+function render() {
+  document.title = "Abstimmung – " + data.topic;
+  const root = document.getElementById("root");
+  root.textContent = "";
+  if (data.context) root.append(el("p", { class: "context" }, el("b", {}, "Worum es geht: "), data.context));
+  if (data.media) root.append(mediaBlock(data.media, "Übersicht"));
+  if (data.visual) root.append(visualFrame(data.visual, "Übersicht"));
+
+  const nav = document.getElementById("nav");
+  nav.textContent = "";
+  data.questions.forEach((q, i) => {
+    nav.append(el("a", { href: "#q-" + q.id, id: "nav-" + q.id },
+      el("span", { class: "n" }, String(i + 1)), q.header || q.id));
+  });
+  nav.append(el("a", { href: "#comment-card" }, "Kommentar"));
+
+  for (const q of data.questions) {
+    state[q.id] = { selected: new Set(), other: "", note: "" };
+    const card = el("section", { class: "q", id: "q-" + q.id });
+    const meta = el("div", { class: "meta" },
+      el("span", { class: "num", "aria-label": `Frage ${data.questions.indexOf(q) + 1} von ${data.questions.length}` },
+        String(data.questions.indexOf(q) + 1)));
+    if (q.header) meta.append(el("span", { class: "chip" }, q.header));
+    card.append(meta);
+    // The page shows "Mehrere möglich" itself; drop it when the author also wrote it into the question.
+    const qText = q.question.replace(/\s*\((?:mehrere|mehrfach)[^)]*\)\s*/gi, " ").trim();
+    const h2 = el("h2", { id: "h-" + q.id }, qText);
+    card.append(h2);
+    if (q.media) card.append(mediaBlock(q.media, "Frage " + (data.questions.indexOf(q) + 1)));
+    if (q.visual) card.append(visualFrame(q.visual, "Grafik zu Frage " + (data.questions.indexOf(q) + 1)));
+    if (q.multi) card.append(el("span", { class: "multi" }, "Mehrere möglich"));
+    const opts = el("div", { class: "opts" + (q.options.some(o => o.visual) ? " grid" : ""),
+      role: q.multi ? "group" : "radiogroup", "aria-labelledby": "h-" + q.id });
+    card.append(opts);
+
+    const buttons = [];
+    q.options.forEach((o, i) => {
+      // Recommended option is the first one, as with the built-in question tool.
+      const rec = i === 0 && /\(empfohlen\)/i.test(o.label);
+      const label = o.label.replace(/\s*\(empfohlen\)\s*/i, "");
+      const b = el("button", { type: "button", class: "opt" + (rec ? " rec" : ""),
+        role: q.multi ? "checkbox" : "radio", "aria-checked": "false" },
+        el("span", { class: "mark", "aria-hidden": "true" }), el("span", { class: "label" }, label));
+      // Radio pattern: arrow keys move between the options of one question.
+      if (!q.multi) b.addEventListener("keydown", e => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        buttons[(buttons.indexOf(b) + step + buttons.length) % buttons.length].focus();
+      });
+      if (o.detail) b.append(el("span", { class: "detail" }, o.detail));
+      if (o.visual) b.append(visualFrame(o.visual, "Skizze zu " + label));
+      b.addEventListener("click", () => {
+        const s = state[q.id].selected;
+        if (q.multi) { s.has(o.label) ? s.delete(o.label) : s.add(o.label); }
+        else { const was = s.has(o.label); s.clear(); if (!was) s.add(o.label); }
+        syncButtons(q.id);
+        onChange();
+      });
+      buttons.push(b);
+      opts.append(b);
+    });
+
+    const other = el("input", { type: "text", placeholder: "Andere Antwort (optional)", "aria-label": "Andere Antwort" });
+    other.addEventListener("input", () => { state[q.id].other = other.value; onChange(); });
+    const note = el("textarea", { rows: "1", placeholder: "Notiz zu dieser Frage (optional)", "aria-label": "Notiz" });
+    note.addEventListener("input", () => { state[q.id].note = note.value; onChange(); });
+    card.append(el("div", { class: "extra" }, other, note));
+    refs[q.id] = { buttons, other, note };
+    root.append(card);
+  }
+
+  const comment = el("textarea", { id: "comment", rows: "2", placeholder: "Sonst noch etwas für den Agenten? (optional)", "aria-label": "Kommentar" });
+  comment.addEventListener("input", onChange);
+  root.append(el("section", { class: "q", id: "comment-card" }, comment));
+  watchActive();
+  refresh();
+}
+
+function watchActive() {
+  // Highlight the nav chip of the card currently in view.
+  // The topmost card in the reading band wins, not whichever crossed last.
+  const links = [...document.querySelectorAll("#nav a")];
+  const cards = [...document.querySelectorAll("main section.q")];
+  const visible = new Set();
+  const obs = new IntersectionObserver(entries => {
+    for (const e of entries) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);
+    const top = cards.find(c => visible.has(c));
+    if (!top) return;
+    links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + top.id));
+    revealChip(document.querySelector("#nav a.active"));
+  }, { rootMargin: "-130px 0px -55% 0px" });
+  cards.forEach(c => obs.observe(c));
+}
+
+// Scroll only the chip row or sidebar. scrollIntoView() would also scroll the window to the
+// sticky header's place in the flow, i.e. back up, and hide the field that has keyboard focus.
+function revealChip(a) {
+  if (!a) return;
+  const nav = a.parentElement, n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+  if (r.left < n.left) nav.scrollLeft -= n.left - r.left; else if (r.right > n.right) nav.scrollLeft += r.right - n.right;
+  if (r.top < n.top) nav.scrollTop -= n.top - r.top; else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom;
+}
+
+// ---- Media: clips, sound and pictures served by vote.py under /media/ ----
+// Only files listed in the questions file are served; each path segment is encoded
+// on its own so names with spaces or umlauts work and "/" stays a separator.
+function mediaBlock(list, where) {
+  const box = el("div", { class: "media" });
+  [].concat(list).forEach((m, i) => {
+    const name = m.caption || `${where}, Medium ${i + 1}`;
+    let src = "/media/" + m.src.split("/").map(encodeURIComponent).join("/");
+    const hasRange = m.type !== "image" && (m.start != null || m.end != null);
+    if (hasRange) src += `#t=${m.start || 0}${m.end != null ? "," + m.end : ""}`;
+    let node;
+    if (m.type === "video") {
+      node = el("video", { src, controls: "", loop: "", playsinline: "", preload: "metadata", "aria-label": name });
+      node.muted = true;  // the attribute alone is not reflected when created by script
+      // A media fragment plays start..end once; with loop it should repeat that part, not the
+      // whole file. Two edges: playback crossing `end` jumps to `start` (a manual seek past
+      // `end` is left alone), and the native loop wrapping to 0 at the file end goes to `start`.
+      if (hasRange) {
+        const from = m.start || 0;
+        let prev = 0, jumped = false;
+        node.addEventListener("seeking", () => {
+          if (from > 0 && node.currentTime < 0.05 && prev > node.duration - 0.6) { node.currentTime = from; return; }
+          jumped = true;
+        });
+        node.addEventListener("timeupdate", () => {
+          const t = node.currentTime;
+          if (m.end != null && !jumped && prev < m.end && t >= m.end) { node.currentTime = from; node.play().catch(() => {}); }
+          jumped = false; prev = t;
+        });
+      }
+    } else if (m.type === "audio") {
+      node = el("audio", { src, controls: "", preload: "metadata", "aria-label": name });
+    } else {
+      // The picture is what the question is about, never decoration: always a name.
+      node = el("img", { src, alt: name, loading: "lazy" });
+    }
+    const fig = el("figure", {}, node);
+    if (m.caption) fig.append(el("figcaption", {}, m.caption));
+    box.append(fig);
+  });
+  return box;
+}
+
+// ---- Visuals: author-supplied SVG/HTML, isolated in a script-less iframe ----
+// sandbox without allow-scripts: nothing inside can run. allow-same-origin only
+// so the page can measure the content height and pass the theme colours in.
+const frames = [];
+function themeCss() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = n => cs.getPropertyValue(n).trim();
+  return `:root{--ink:${v("--ink")};--muted:${v("--muted")};--line:${v("--line")};--accent:${v("--accent")};` +
+    `--accent-soft:${v("--accent-soft")};--card:${v("--card")};--bg:${v("--bg")};--warn:${v("--warn")};color-scheme:${scheme()}}` +
+    `html,body{margin:0;padding:0;background:transparent;color:var(--ink);` +
+    `font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}` +
+    `body{display:flow-root}` +
+    `svg{display:block;max-width:100%;height:auto}table{border-collapse:collapse;width:100%}` +
+    `th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}` +
+    BLOCKS_CSS;
+}
+// Building blocks for visuals: authors write a few classes instead of drawing SVG.
+// They reflow with the frame width, so text stays page-sized on desktop and phone.
+const BLOCKS_CSS = `
+body>*+*{margin-top:16px}
+.cap{color:var(--muted);font-size:12px;margin:6px 0 0}
+.flow{display:flex;align-items:stretch;margin:4px 0}
+.flow+.flow{margin-top:14px}
+.flow[data-label]::before{content:attr(data-label);font-weight:700;align-self:center;min-width:28px}
+.node{flex:1 1 0;min-width:0;position:relative;border:1.5px solid var(--muted);border-radius:8px;padding:8px 10px;
+  text-align:center;background:var(--card);overflow-wrap:break-word;hyphens:auto}
+.node.hi{border-color:var(--accent);background:var(--accent-soft)}
+.node.dash{border-style:dashed}
+.node+.node{margin-left:30px}
+.node+.node::before{content:"";position:absolute;left:-28px;top:50%;width:20px;border-top:1.5px solid var(--muted)}
+.node+.node::after{content:"";position:absolute;left:-9px;top:calc(50% - 4.25px);border:5px solid transparent;
+  border-left:7px solid var(--muted);border-right:0}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center}
+.bar{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center}
+.bar>span{order:1}.bar::before{order:2}.bar>b{order:3;font-weight:600}
+.bar::before{content:"";height:18px;width:calc(var(--v,0) * 100%);min-width:2px;background:var(--muted);border-radius:3px}
+.bar.hi::before{background:var(--accent)}
+.gantt{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;align-items:center}
+.gantt .row{display:contents}
+.gantt .row::after{content:"";height:18px;margin-left:calc(var(--s,0) * 100%);width:calc((var(--e,1) - var(--s,0)) * 100%);
+  background:var(--muted);border-radius:3px}
+.gantt .row.hi::after{background:var(--accent)}
+.gantt .row.dash::after{background:transparent;border:2px dashed var(--muted);box-sizing:border-box}
+.axis{grid-column:2;display:flex;justify-content:space-between;border-top:1.5px solid var(--muted);padding-top:4px;
+  color:var(--muted);font-size:12px}
+.wires{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.wire{border:1.5px solid var(--muted);border-radius:8px;padding:8px;display:grid;gap:6px;align-content:start}
+.wire.hi{border-color:var(--accent)}
+.wire[data-label]::before{content:attr(data-label);font-weight:700}
+.box{background:var(--line);border-radius:4px;padding:6px 8px;font-size:12px;min-height:28px}
+.box.tall{min-height:72px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+@media (max-width:519px){
+  .flow{flex-direction:column}
+  .flow[data-label]::before{align-self:flex-start;margin-bottom:4px}
+  .node+.node{margin-left:0;margin-top:26px}
+  .node+.node::before{left:50%;top:-24px;width:0;height:15px;border-top:0;border-left:1.5px solid var(--muted)}
+  .node+.node::after{left:calc(50% - 4.25px);top:-9px;border:5px solid transparent;border-top:7px solid var(--muted);border-bottom:0}
+  .bars{grid-template-columns:minmax(0,1fr) max-content;row-gap:4px}
+  .bar>span{grid-column:1/-1;margin-top:4px}
+  .gantt{grid-template-columns:minmax(0,1fr);row-gap:4px}
+  .gantt .row>span{margin-top:4px}
+  .axis{grid-column:1}
+}`;
+// The iframe must use the page's scheme, else the browser paints it an opaque canvas.
+function scheme() {
+  const t = document.documentElement.getAttribute("data-theme");
+  return t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function fitFrame(f) {
+  // body, not documentElement: the root's scrollHeight never drops below the frame's own height,
+  // so a frame could grow on a narrow window but never shrink back on a wide one.
+  try { f.style.height = Math.ceil(f.contentDocument.body.getBoundingClientRect().height) + "px"; } catch {}
+}
+function paintFrame(f) {
+  try {
+    const d = f.contentDocument;
+    let st = d.getElementById("theme-vars");
+    if (!st) { st = d.createElement("style"); st.id = "theme-vars"; d.head.prepend(st); }
+    st.textContent = themeCss();
+    // Show an SVG at most at its viewBox size (1 unit = 1 CSS px), so its text matches
+    // the page instead of being blown up to the full card width.
+    for (const s of d.querySelectorAll("body > svg")) {
+      const vb = s.viewBox && s.viewBox.baseVal;
+      if (!s.hasAttribute("width") && vb && vb.width) s.style.width = vb.width + "px";
+    }
+    f.style.colorScheme = scheme();
+    fitFrame(f);
+    requestAnimationFrame(() => fitFrame(f));  // again once SVG and fonts have laid out
+  } catch {}
+}
+function visualFrame(markup, title) {
+  const f = el("iframe", { class: "visual", sandbox: "allow-same-origin", title, loading: "eager", tabindex: "-1", scrolling: "no" });
+  // CSP: nothing is fetched from anywhere; only inline styles and data: images.
+  const csp = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+  f.srcdoc = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">` +
+    `<style id="theme-vars"></style></head><body>${markup}</body></html>`;
+  f.addEventListener("load", () => paintFrame(f));
+  frames.push(f);
+  return f;
+}
+window.addEventListener("resize", () => frames.forEach(fitFrame));
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+  document.documentElement.style.colorScheme = scheme();
+  frames.forEach(paintFrame);
+});
+
+const THEMES = ["system", "light", "dark"];
+const THEME_NAMES = { system: "System", light: "Hell", dark: "Dunkel" };
+const THEME_ICONS = {
+  system: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  dark: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+};
+function applyTheme(t) {
+  if (t === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("ico").innerHTML = THEME_ICONS[t];
+  document.getElementById("themeName").textContent = THEME_NAMES[t];
+  document.getElementById("theme").setAttribute("aria-label", "Farbschema: " + THEME_NAMES[t] + ", klicken zum Wechseln");
+  document.documentElement.style.colorScheme = scheme();
+  frames.forEach(paintFrame);
+}
+let theme = "system";
+try { theme = localStorage.getItem("vote:theme") || "system"; } catch {}
+if (!THEMES.includes(theme)) theme = "system";
+applyTheme(theme);
+document.getElementById("theme").addEventListener("click", () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  applyTheme(theme);
+  try { localStorage.setItem("vote:theme", theme); } catch {}
+});
+
+function payload() {
+  return {
+    topic: data.topic,
+    answers: data.questions.map(q => ({
+      id: q.id, selected: [...state[q.id].selected], other: state[q.id].other.trim(), note: state[q.id].note.trim(),
+    })),
+    comment: document.getElementById("comment").value.trim(),
+  };
+}
+
+function asText(p) {
+  const lines = [`Antworten zu „${data.topic}“:`];
+  for (const q of data.questions) {
+    const a = p.answers.find(x => x.id === q.id);
+    const parts = [...a.selected, ...(a.other ? ["Andere: " + a.other] : [])];
+    lines.push(`- ${q.header || q.id}: ${parts.join(", ") || "(offen gelassen)"}`);
+    if (a.note) lines.push(`  Notiz: ${a.note}`);
+  }
+  if (p.comment) lines.push("Kommentar: " + p.comment);
+  return lines.join("\n");
+}
+
+// The copy path may rewrite the fallback text; the send path restores its own.
+const FALLBACK_SEND = document.getElementById("fallbackMsg").innerHTML;
+
+// Copy works at any time, not only when sending fails: the text can go to any chat or agent.
+async function copyAnswers() {
+  const text = asText(payload());
+  const saved = document.getElementById("saved");
+  try {
+    await navigator.clipboard.writeText(text);
+    saved.textContent = "Antworten als Text kopiert";
+    document.getElementById("fallback").style.display = "none";
+  } catch {
+    document.getElementById("fallbackMsg").textContent = "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand:";
+    document.getElementById("fallbackText").value = text;
+    document.getElementById("fallback").style.display = "block";
+    saved.textContent = "Bitte den Text unten kopieren";
+  }
+}
+
+async function send() {
+  const btn = document.getElementById("send");
+  const status = document.getElementById("status");
+  btn.disabled = true;
+  await saveNow();
+  const p = payload();
+  try {
+    const r = await fetch("/answers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    status.classList.remove("warn");
+    status.textContent = "Gesendet. Der Agent arbeitet weiter, du kannst die Seite schließen.";
+    btn.textContent = "Gesendet";
+    document.querySelectorAll("main button, main input, main textarea, #import").forEach(n => n.disabled = true);
+  } catch (e) {
+    // Server gone (session restarted, timeout): fall back to the clipboard.
+    const text = asText(p);
+    document.getElementById("fallbackMsg").innerHTML = FALLBACK_SEND;
+    document.getElementById("fallbackText").value = text;
+    document.getElementById("fallback").style.display = "block";
+    try { await navigator.clipboard.writeText(text); status.textContent = "In die Zwischenablage kopiert."; }
+    catch { status.textContent = "Bitte den Text unten kopieren."; }
+    btn.disabled = false;
+  }
+}
+
+// ---- Persistence: answers must survive reloads, restarts and overwrites ----
+// Two copies: browser storage and a draft file next to the questions (via the
+// server). On load the newer one wins. Each save keeps the previous one as ":prev".
+const draftKey = () => "vote:draft:" + data.topic;
+let saveTimer = null;
+
+function syncButtons(id) {
+  const q = data.questions.find(x => x.id === id);
+  refs[id].buttons.forEach((b, j) => b.setAttribute("aria-checked", state[id].selected.has(q.options[j].label) ? "true" : "false"));
+}
+
+function snapshot() {
+  return { ...payload(), saved_at: new Date().toISOString() };
+}
+
+function hasContent(snap) {
+  return !!snap && ((snap.comment || "").trim() !== "" ||
+    (snap.answers || []).some(a => (a.selected || []).length || (a.other || "").trim() || (a.note || "").trim()));
+}
+
+function applySnapshot(snap) {
+  for (const a of snap.answers || []) {
+    const q = data.questions.find(x => x.id === a.id);
+    if (!q) continue;
+    const labels = new Set(q.options.map(o => o.label));
+    const picked = (a.selected || []).filter(l => labels.has(l));
+    state[q.id].selected = new Set(q.multi ? picked : picked.slice(0, 1));
+    state[q.id].other = a.other || "";
+    state[q.id].note = a.note || "";
+    refs[q.id].other.value = state[q.id].other;
+    refs[q.id].note.value = state[q.id].note;
+    syncButtons(q.id);
+  }
+  document.getElementById("comment").value = snap.comment || "";
+  refresh();
+}
+
+function storeLocal(snap) {
+  try {
+    const prev = localStorage.getItem(draftKey());
+    if (prev) localStorage.setItem(draftKey() + ":prev", prev);
+    localStorage.setItem(draftKey(), JSON.stringify(snap));
+    return true;
+  } catch { return false; }
+}
+
+async function storeServer(snap) {
+  try {
+    const r = await fetch("/draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(snap) });
+    return r.ok;
+  } catch { return false; }
+}
+
+async function saveNow() {
+  clearTimeout(saveTimer);
+  const snap = snapshot();
+  const local = storeLocal(snap);
+  const server = await storeServer(snap);
+  const t = new Date().toLocaleTimeString("de-DE");
+  document.getElementById("saved").textContent =
+    server ? `gespeichert ${t}` : local ? `nur im Browser gespeichert ${t}` : "nicht gespeichert, bitte „Sichern“";
+}
+
+function onChange() {
+  refresh();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 400);
+}
+
+async function restore() {
+  let local = null, server = null;
+  try { local = JSON.parse(localStorage.getItem(draftKey()) || "null"); } catch {}
+  try { const r = await fetch("/draft"); if (r.ok) server = await r.json(); } catch {}
+  const pick = [local, server].filter(hasContent).sort((a, b) => (b.saved_at || "").localeCompare(a.saved_at || ""))[0];
+  if (pick) {
+    applySnapshot(pick);
+    // Re-create whichever copy was missing, so one loss never leaves a single copy.
+    if (!hasContent(local)) storeLocal(pick);
+    if (!hasContent(server)) await storeServer(pick);
+    document.getElementById("saved").textContent = "Entwurf wiederhergestellt (" + new Date(pick.saved_at).toLocaleString("de-DE") + ")";
+  }
+}
+
+function exportFile() {
+  const snap = snapshot();
+  const d = new Date();
+  const yymmdd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" })),
+                      download: `${yymmdd}_${data.topic}_entwurf.json` });
+  document.body.append(a); a.click(); a.remove();
+  document.getElementById("saved").textContent = "als Datei gesichert";
+}
+
+async function importFile(file) {
+  let snap;
+  try { snap = JSON.parse(await file.text()); } catch {
+    document.getElementById("saved").textContent = "Datei ist kein gültiges JSON, nichts geändert";
+    return;
+  }
+  if (!snap || snap.topic !== data.topic || !Array.isArray(snap.answers)) {
+    document.getElementById("saved").textContent = `Datei gehört nicht zu „${data.topic}“, nichts geändert`;
+    return;
+  }
+  // Keep what was there before the import, so an import never destroys answers.
+  await saveNow();
+  applySnapshot(snap);
+  await saveNow();
+  document.getElementById("saved").textContent = "Datei geladen, vorheriger Stand ist gesichert";
+}
+
+document.getElementById("copy").addEventListener("click", copyAnswers);
+document.getElementById("export").addEventListener("click", exportFile);
+document.getElementById("import").addEventListener("click", () => document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (f) importFile(f);
+});
+window.addEventListener("pagehide", () => {
+  if (!data || !saveTimer) return;
+  const snap = snapshot();
+  storeLocal(snap);
+  navigator.sendBeacon?.("/draft", new Blob([JSON.stringify(snap)], { type: "application/json" }));
+});
+
+document.getElementById("send").addEventListener("click", send);
+
+fetch("/questions").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(async d => { data = d; render(); await restore(); })
+  .catch(e => {
+    document.getElementById("root").replaceChildren(el("div", { class: "error" },
+      el("b", {}, "Fragen konnten nicht geladen werden. "), "Läuft das Skript noch? (" + e.message + ")"));
+  });
+</script>
+</body>
+</html>
