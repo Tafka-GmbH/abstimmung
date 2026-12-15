@@ -1,8 +1,8 @@
 ---
 name: abstimmung
-description: Stellt der nutzenden Person mehrere Fragen auf einer kurzen Abstimmungsseite im Browser statt im Chat. Sie klickt die Antworten an, drückt „Absenden“, und der Agent arbeitet ohne Kopieren direkt weiter. Nutze den Skill, wenn mehr als 4 Fragen anstehen oder die Fragen so viel Kontext brauchen, dass das Fragen-Tool zu eng wird. Bis 4 Fragen gilt weiter das Fragen-Tool der Umgebung, falls es eins gibt. Auch bei „mach eine Abstimmung“, „Abstimmungsseite“, „frag mich das als Seite“. Nicht für Feedback auf Dokumente oder Decks.
+description: Stellt der nutzenden Person mehrere Fragen auf einer kurzen Abstimmungsseite im Browser statt im Chat. Sie klickt die Antworten an, drückt „Absenden“, und der Agent arbeitet ohne Kopieren direkt weiter. Nutze den Skill, wenn mehr als 4 Fragen anstehen, sich Rückfragen im Gespräch anstauen, ein Interview mehrere Entscheidungen auf einmal klären soll oder die Fragen so viel Kontext brauchen, dass das Fragen-Tool zu eng wird. Bis 4 Fragen gilt weiter das Fragen-Tool der Umgebung, falls es eins gibt. Auch bei „mach eine Abstimmung“, „Abstimmungsseite“, „frag mich das als Seite“. Nicht für Feedback auf Dokumente oder Decks und nicht für Umfragen unter mehreren Personen.
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
   repository: https://github.com/Tafka-GmbH/abstimmung
   requires: Python 3.7+, nur Standardbibliothek
 ---
@@ -21,6 +21,11 @@ Eine feste Seite und ein festes Skript. Die Seite wird **nie neu gebaut**. Du sc
 | Feedback auf Dokument, Deck, Entwurf | nicht dieser Skill, sondern ein Werkzeug zum Kommentieren |
 
 Sonst stellst du Fragen nie als Text im Chat.
+
+**Fragen sammeln, nicht tröpfeln.** Die Seite ist nur die Oberfläche, die Fragen kommen von dir oder einem anderen Skill. Merkst du, dass mehrere Rückfragen anstehen, stell sie nicht nacheinander einzeln. Kläre zuerst alles, was du selbst nachsehen kannst, sammle dann alle offenen Entscheidungen und lege sie als eine Runde vor. Die nutzende Person nimmt sich einmal Zeit, sieht den Zusammenhang und gibt in einem Schritt Rückmeldung.
+- **Mit einem Interview-Skill** (einem, der einen Plan Frage für Frage durchgeht): Der Interview-Skill bestimmt, was gefragt wird, diese Seite ersetzt nur das Fragen im Chat. Stell alle Entscheidungen, die gerade offen sind und nicht voneinander abhängen, in eine Runde.
+- **Folgefragen:** Was erst durch die Antworten entsteht, sammelst du wieder und stellst es als nächste Runde (`_fragen_v2.json`). Bei weniger als 5 Folgefragen gilt wieder die Tabelle oben.
+- **Auf Zuruf:** „Sammle deine Fragen“, „mach eine Abstimmung“, „ich will das nicht alles im Chat beantworten“ heißt: offene Fragen bündeln und diesen Skill starten, auch bei weniger als 5 Fragen.
 
 **Pfade:** `<skill-ordner>` ist der Ordner, in dem diese Anleitung liegt, z. B. `~/.claude/skills/abstimmung` (Claude Code) oder `~/.agents/skills/abstimmung` (Codex, Antigravity). Setze ihn in den Befehlen unten als vollen Pfad ein. Unter Windows heißt der Befehl oft `python` oder `py` statt `python3`.
 

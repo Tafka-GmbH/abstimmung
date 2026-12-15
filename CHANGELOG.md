@@ -2,6 +2,12 @@
 
 Neueste zuerst. Die installierte Version steht im Frontmatter von `skill/abstimmung/SKILL.md` unter `metadata.version`.
 
+## 1.5.1 – 15.12.2026
+
+- README: neue Abschnitte „Wann sich die Abstimmung lohnt“ (viele offene Fragen, zusammen mit einem Interview-Skill wie grill-me, Feedback in einem Schritt) und „Was sie nicht ist“.
+- README: Beispiel-Regel für die Regeldatei des Agenten, falls er die Abstimmung nicht von selbst nutzt.
+- Anleitung für den Agenten: Fragen sammeln statt einzeln nachfragen, mit einem Interview-Skill als Oberfläche arbeiten, Folgefragen als nächste Runde.
+
 ## 1.5.0 – 15.12.2026
 
 Erste öffentliche Version.
